@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 import click
 from flask import Flask
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import OperationalError
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -94,8 +95,14 @@ def upgrade_database():
     for table, column, statement in new_columns:
         existing = {c["name"] for c in inspector.get_columns(table)}
         if column not in existing:
-            with db.engine.begin() as connection:
-                connection.execute(text(statement))
+            try:
+                with db.engine.begin() as connection:
+                    connection.execute(text(statement))
+            except OperationalError as error:
+                # Gunicorn starts several workers at once; if another worker
+                # added the column a moment ago, that's fine.
+                if "duplicate column" not in str(error).lower():
+                    raise
 
 
 @login_manager.user_loader

@@ -241,3 +241,26 @@ def test_existing_database_gets_team_column(tmp_path):
     create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{path}"})
     columns = [row[1] for row in sqlite3.connect(path).execute("PRAGMA table_info(result)")]
     assert "team_id" in columns
+
+
+def test_upgrade_tolerates_column_added_concurrently(tmp_path, monkeypatch):
+    """Two Gunicorn workers may both try to add the column at the same time."""
+    from sqlalchemy import inspect as real_inspect
+
+    import app as app_module
+
+    path = tmp_path / "db.sqlite"
+    flask_app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{path}"})
+
+    class StaleInspector:
+        """Pretends team_id is still missing, like a worker that checked too early."""
+
+        def __init__(self, engine):
+            self.real = real_inspect(engine)
+
+        def get_columns(self, table):
+            return [c for c in self.real.get_columns(table) if c["name"] != "team_id"]
+
+    monkeypatch.setattr(app_module, "inspect", StaleInspector)
+    with flask_app.app_context():
+        app_module.upgrade_database()  # must not raise "duplicate column name"
