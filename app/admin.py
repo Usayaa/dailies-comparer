@@ -8,7 +8,7 @@ from flask_login import current_user, login_required
 
 from .auth import MIN_PASSWORD_LENGTH
 from .i18n import translate as _
-from .models import User, db
+from .models import User, db, dissolve_lonely_team
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -73,7 +73,11 @@ def delete_user(user_id):
     if user.id == current_user.id:
         flash(_("cannot_delete_self"), "error")
     else:
+        team_ids = {r.team_id for r in user.results if r.team_id}
         db.session.delete(user)  # also deletes their results (cascade)
+        db.session.flush()
+        for team_id in team_ids:
+            dissolve_lonely_team(team_id)
         db.session.commit()
         flash(_("user_deleted", name=user.username), "success")
     return redirect(url_for("admin.users"))

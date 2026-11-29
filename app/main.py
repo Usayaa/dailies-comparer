@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .games import GAMES, detect
 from .i18n import translate as _
-from .models import Result, User, db
+from .models import Result, User, db, dissolve_lonely_team, new_team_id
 
 bp = Blueprint("main", __name__)
 
@@ -96,34 +96,60 @@ def index():
 @login_required
 def submit():
     text = ""
+    partner_ids = []
     if request.method == "POST":
         text = request.form.get("text", "")
+        partner_ids = [int(i) for i in request.form.getlist("together") if i.isdigit()]
         game, parsed = detect(text)
         if game is None:
             flash(_("unknown_game"), "error")
+        elif Result.query.filter_by(
+            user_id=current_user.id, game_slug=game.slug, puzzle=parsed.puzzle
+        ).first():
+            flash(_("already_submitted", game=game.name, puzzle=parsed.puzzle), "error")
         else:
-            result = Result(
-                user_id=current_user.id,
-                game_slug=game.slug,
-                puzzle=parsed.puzzle,
-                solved=parsed.solved,
-                score=parsed.score,
-                details=parsed.details,
-                raw_text=text.strip(),
-            )
-            db.session.add(result)
             try:
-                db.session.commit()
-            except IntegrityError:  # the unique constraint: already submitted
+                save_result(game, parsed, text.strip(), partner_ids)
+            except IntegrityError:  # e.g. the submit button was pressed twice
                 db.session.rollback()
                 flash(_("already_submitted", game=game.name, puzzle=parsed.puzzle), "error")
-            else:
-                flash(
-                    _("saved", game=game.name, puzzle=parsed.puzzle, summary=result.summary),
-                    "success",
-                )
-                return redirect(url_for("main.puzzle", slug=game.slug, puzzle=parsed.puzzle))
-    return render_template("submit.html", text=text)
+            return redirect(url_for("main.puzzle", slug=game.slug, puzzle=parsed.puzzle))
+    others = User.query.filter(User.id != current_user.id).order_by(User.username).all()
+    return render_template("submit.html", text=text, others=others, partner_ids=partner_ids)
+
+
+def save_result(game, parsed, raw_text, partner_ids):
+    """Save a result for the current user and everyone they played with.
+
+    Partners who already entered this puzzle themselves are skipped.
+    """
+    partners, skipped = [], []
+    for user in User.query.filter(User.id.in_(partner_ids), User.id != current_user.id):
+        already = Result.query.filter_by(
+            user_id=user.id, game_slug=game.slug, puzzle=parsed.puzzle
+        ).first()
+        (skipped if already else partners).append(user)
+
+    team_id = new_team_id() if partners else None
+    for user in [current_user, *partners]:
+        result = Result(
+            user_id=user.id,
+            game_slug=game.slug,
+            puzzle=parsed.puzzle,
+            solved=parsed.solved,
+            score=parsed.score,
+            details=parsed.details,
+            raw_text=raw_text,
+            team_id=team_id,
+        )
+        db.session.add(result)
+    db.session.commit()
+
+    flash(_("saved", game=game.name, puzzle=parsed.puzzle, summary=result.summary), "success")
+    if partners:
+        flash(_("also_saved_for", names=", ".join(u.username for u in partners)), "success")
+    if skipped:
+        flash(_("partner_skipped", names=", ".join(u.username for u in skipped)), "error")
 
 
 @bp.route("/game/<slug>")
@@ -155,11 +181,17 @@ def puzzle(slug, puzzle):
     results = (
         Result.query.filter_by(game_slug=slug, puzzle=puzzle).order_by(Result.submitted_at).all()
     )
+    # For each result, the names of the others in its team (if any).
+    teammates = {
+        r.id: [o.user.username for o in results if o.team_id and o.team_id == r.team_id and o is not r]
+        for r in results
+    }
     return render_template(
         "puzzle.html",
         game=game,
         puzzle=puzzle,
         results=results,
+        teammates=teammates,
         played=my_puzzles(slug),
         may_see=may_see,
     )
@@ -172,8 +204,11 @@ def delete_result(result_id):
     result = db.get_or_404(Result, result_id)
     if result.user_id != current_user.id and not current_user.is_admin:
         abort(403)
-    slug, puzzle = result.game_slug, result.puzzle
+    slug, puzzle, team_id = result.game_slug, result.puzzle, result.team_id
+    # Only this player's copy is deleted; teammates keep theirs.
     db.session.delete(result)
+    db.session.flush()
+    dissolve_lonely_team(team_id)
     db.session.commit()
     flash(_("deleted"), "success")
     return redirect(url_for("main.puzzle", slug=slug, puzzle=puzzle))

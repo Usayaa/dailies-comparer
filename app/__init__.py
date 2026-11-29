@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 import click
 from flask import Flask
+from sqlalchemy import inspect, text
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -73,9 +74,28 @@ def create_app(test_config=None):
 
     with app.app_context():
         db.create_all()  # creates the tables on first start; does nothing later
+        upgrade_database()
 
     register_commands(app)
     return app
+
+
+def upgrade_database():
+    """Add columns that were introduced after a database was first created.
+
+    db.create_all() only creates missing tables, it never changes existing
+    ones. For a small app like this, a list of "ALTER TABLE" statements is
+    simpler than a full migration tool. Each runs only if its column is missing.
+    """
+    new_columns = [
+        ("result", "team_id", "ALTER TABLE result ADD COLUMN team_id VARCHAR(16)"),
+    ]
+    inspector = inspect(db.engine)
+    for table, column, statement in new_columns:
+        existing = {c["name"] for c in inspector.get_columns(table)}
+        if column not in existing:
+            with db.engine.begin() as connection:
+                connection.execute(text(statement))
 
 
 @login_manager.user_loader

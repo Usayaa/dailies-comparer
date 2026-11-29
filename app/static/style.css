@@ -183,3 +183,15 @@ button.link {
 }
 button.danger { color: var(--failed-text); }
 form.inline { display: inline; }
+fieldset.together {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+fieldset.together legend { font-size: 0.9rem; color: var(--muted); padding: 0 0.25rem; }
+fieldset.together label.check { margin-bottom: 0.5rem; }
+fieldset.together p { flex-basis: 100%; margin: 0 0 0.5rem; }

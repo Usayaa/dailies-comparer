@@ -19,7 +19,7 @@
           {% if result is none %}
             <td class="empty">·</td>
           {% elif may_see(result, played) %}
-            <td class="{{ 'solved' if result.solved else 'failed' }}{{ ' mine' if result.user_id == current_user.id }}">{{ result.summary }}</td>
+            <td class="{{ 'solved' if result.solved else 'failed' }}{{ ' mine' if result.user_id == current_user.id }}">{{ "🤝 " if result.team_id }}{{ result.summary }}</td>
           {% else %}
             <td class="hidden" title="{{ _('play_first') }}">{{ game.spoiler_free_summary(result) }}</td>
           {% endif %}

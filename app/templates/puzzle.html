@@ -22,6 +22,9 @@
           <span class="badge hidden">{{ game.spoiler_free_summary(result) }}</span>
         {% endif %}
       </header>
+      {% if teammates[result.id] %}
+        <p class="small muted">{{ _("together_with", names=teammates[result.id] | join(", ")) }}</p>
+      {% endif %}
       {% if may_see(result, played) %}
         <pre>{{ result.raw_text }}</pre>
       {% endif %}

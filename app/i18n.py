@@ -57,6 +57,17 @@ TEXTS = {
         "de": "Du hast {game} #{puzzle} schon eingetragen.",
         "en": "You already submitted {game} #{puzzle}.",
     },
+    "played_together": {"de": "Zusammen gespielt mit", "en": "Played together with"},
+    "played_together_help": {
+        "de": "Das Ergebnis wird auch für die ausgewählten Mitspieler eingetragen.",
+        "en": "The result is also saved for the selected players.",
+    },
+    "also_saved_for": {"de": "Auch für {names} eingetragen.", "en": "Also saved for {names}."},
+    "partner_skipped": {
+        "de": "Nicht für {names} eingetragen – schon ein eigenes Ergebnis vorhanden.",
+        "en": "Not saved for {names}: they already entered their own result.",
+    },
+    "together_with": {"de": "🤝 zusammen mit {names}", "en": "🤝 together with {names}"},
     "delete": {"de": "Löschen", "en": "Delete"},
     "deleted": {"de": "Ergebnis gelöscht.", "en": "Result deleted."},
     "confirm_delete": {"de": "Wirklich löschen?", "en": "Really delete?"},

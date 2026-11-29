@@ -7,6 +7,15 @@
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <textarea name="text" rows="10" required autofocus placeholder="Wordle 1,621 4/6&#10;&#10;⬛🟨⬛⬛⬛&#10;…">{{ text }}</textarea>
+      {% if others %}
+      <fieldset class="together">
+        <legend>🤝 {{ _("played_together") }}</legend>
+        {% for user in others %}
+          <label class="check"><input type="checkbox" name="together" value="{{ user.id }}" {{ "checked" if user.id in partner_ids }}> {{ user.username }}</label>
+        {% endfor %}
+        <p class="small muted">{{ _("played_together_help") }}</p>
+      </fieldset>
+      {% endif %}
       <button type="submit">{{ _("submit_button") }}</button>
     </form>
     <p class="muted small">

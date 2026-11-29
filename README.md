@@ -11,6 +11,8 @@ their results per puzzle.
 
 - Accounts are created by the admin; there is no public sign-up.
 - Paste a share text, and the game and puzzle number are detected automatically.
+- Played together? Tick your partners when submitting and the result is saved
+  for all of you (marked with 🤝 and counted normally in everyone's stats).
 - **No spoilers** (on by default, can be switched off in the settings): you
   only see the others' results for a puzzle once you have submitted your own.
 - Per-player stats: solve rate, average, best, streaks, score distribution
@@ -111,7 +113,8 @@ port 8000 from the proxy's IP.
 Then log in, open **Verwaltung / Admin** and create accounts for your
 friends. A random password is generated and shown once.
 
-**Updates:**
+**Updates:** new database columns are added automatically when the app
+starts (see `upgrade_database()` in `app/__init__.py`), so updating is just:
 
 ```bash
 cd /opt/dailies && sudo -u dailies git pull

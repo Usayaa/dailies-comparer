@@ -2,9 +2,12 @@
 
 There are only two:
 - User:   one row per friend (created by the admin, no public sign-up).
-- Result: one row per pasted score (user + game + puzzle number).
+- Result: one row per pasted score (user + game + puzzle number). A result
+          entered for several players who played together is stored once per
+          player, linked by a shared team_id.
 """
 
+import secrets
 from datetime import datetime, timezone
 
 from flask_login import UserMixin
@@ -47,6 +50,9 @@ class Result(db.Model):
     # The original pasted text. Kept so results can be re-parsed when a parser
     # is improved later (see the `flask reparse` command).
     raw_text = db.Column(db.Text, nullable=False)
+    # Results of players who solved a puzzle together share the same team_id.
+    # Each player still has their own copy, so tables and stats work as usual.
+    team_id = db.Column(db.String(16), index=True)
     submitted_at = db.Column(
         db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
     )
@@ -63,3 +69,16 @@ class Result(db.Model):
     @property
     def summary(self):
         return self.game.summary(self)
+
+
+def new_team_id():
+    return secrets.token_hex(8)
+
+
+def dissolve_lonely_team(team_id):
+    """If only one result of a team is left (others deleted), it's solo again."""
+    if team_id is None:
+        return
+    remaining = Result.query.filter_by(team_id=team_id).all()
+    if len(remaining) == 1:
+        remaining[0].team_id = None

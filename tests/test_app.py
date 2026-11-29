@@ -154,3 +154,90 @@ def test_loldle_stats_per_mode(app):
     page = anna.get("/stats").data.decode()
     for title in ["❓ Classic", "💬 Quote", "🔥 Ability", "😀 Emoji", "🎨 Splash"]:
         assert f"LoLdle {title}" in page
+
+
+# --- Playing together -------------------------------------------------------
+
+
+def add_user(app, name):
+    with app.app_context():
+        user = User(username=name, language="en")
+        user.set_password("password123")
+        db.session.add(user)
+        db.session.commit()
+        return user.id
+
+
+def user_id(app, name):
+    with app.app_context():
+        return User.query.filter_by(username=name).one().id
+
+
+def test_submit_together(app):
+    ben_id = user_id(app, "ben")
+    anna = client_for(app, "anna")
+    response = anna.post("/submit", data={"text": WORDLE, "together": [ben_id]}, follow_redirects=True)
+    assert b"Also saved for ben" in response.data
+    assert "🤝 together with ben".encode() in response.data
+    # Ben has the result too, so the puzzle isn't hidden from him any more.
+    ben_page = client_for(app, "ben").get("/").data.decode()
+    assert "🤝 4/6" in ben_page
+    with app.app_context():
+        from app.models import Result
+
+        results = Result.query.all()
+        assert len(results) == 2 and results[0].team_id == results[1].team_id is not None
+
+
+def test_partner_with_own_result_is_skipped(app):
+    ben_id, carla_id = user_id(app, "ben"), add_user(app, "carla")
+    client_for(app, "ben").post("/submit", data={"text": "Wordle 1,621 2/6\n\n🟩🟩🟩🟩🟩"})
+    response = client_for(app, "anna").post(
+        "/submit", data={"text": WORDLE, "together": [ben_id, carla_id]}, follow_redirects=True
+    )
+    assert b"Also saved for carla" in response.data
+    assert b"Not saved for ben" in response.data
+    with app.app_context():
+        from app.models import Result
+
+        ben = Result.query.filter_by(user_id=ben_id).one()
+        assert (ben.score, ben.team_id) == (2, None)  # Ben's own result is untouched
+
+
+def test_deleting_own_copy_keeps_partner_result(app):
+    ben_id = user_id(app, "ben")
+    client_for(app, "anna").post("/submit", data={"text": WORDLE, "together": [ben_id]})
+    with app.app_context():
+        from app.models import Result
+
+        ben_result_id = Result.query.filter_by(user_id=ben_id).one().id
+    client_for(app, "ben").post(f"/result/{ben_result_id}/delete")
+    with app.app_context():
+        from app.models import Result
+
+        remaining = Result.query.one()
+        assert remaining.user.username == "anna"
+        assert remaining.team_id is None  # no partner left, so it's a solo result again
+
+
+def test_existing_database_gets_team_column(tmp_path):
+    """A database created before the team feature is upgraded on startup."""
+    import sqlite3
+
+    path = tmp_path / "old.sqlite"
+    connection = sqlite3.connect(path)
+    connection.executescript(
+        """
+        CREATE TABLE user (id INTEGER PRIMARY KEY, username VARCHAR(40) UNIQUE NOT NULL,
+            password_hash VARCHAR(255) NOT NULL, is_admin BOOLEAN NOT NULL,
+            language VARCHAR(2) NOT NULL, hide_spoilers BOOLEAN NOT NULL);
+        CREATE TABLE result (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL,
+            game_slug VARCHAR(30) NOT NULL, puzzle INTEGER NOT NULL, solved BOOLEAN NOT NULL,
+            score INTEGER, details JSON NOT NULL, raw_text TEXT NOT NULL,
+            submitted_at DATETIME NOT NULL);
+        """
+    )
+    connection.close()
+    create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{path}"})
+    columns = [row[1] for row in sqlite3.connect(path).execute("PRAGMA table_info(result)")]
+    assert "team_id" in columns
