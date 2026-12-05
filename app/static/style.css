@@ -59,6 +59,10 @@ nav {
   padding: 0.75rem 1rem;
   background: var(--card);
   border-bottom: 1px solid var(--border);
+  /* Keep the bar visible at the top while scrolling. */
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 nav .brand { font-weight: 700; color: var(--text); }
 nav .spacer { flex: 1; }
