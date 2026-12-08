@@ -6,9 +6,8 @@ This is completely vibe-coded by Claude Opus 5.5 (Medium)
 
 A small Flask website where a group of friends paste the share texts of daily
 browser games (Wordle, Wordle auf Deutsch, Connections, Connections: Sports
-Edition, Strands, Travle,
-krillion, Targon Climb, LoLdle) and compare
-their results per puzzle.
+Edition, Strands, Travle, krillion, Targon Climb, LoLdle) and compare their
+results per puzzle.
 
 - Accounts are created by the admin; there is no public sign-up.
 - Paste a share text, and the game and puzzle number are detected automatically.
