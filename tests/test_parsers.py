@@ -180,3 +180,26 @@ def test_every_game_has_a_help_text():
     for slug in GAMES:
         assert set(TEXTS[f"help_{slug}"]) == {"de", "en"}, slug
         assert set(TEXTS[f"score_{slug}"]) == {"de", "en"}, slug
+
+
+SPORTS = (
+    "Connections: Sports Edition #806\nAverage mistakes today: 1.8\n🟢🟢🟢🟢\n🟡🟡🟡🟡\n"
+    "🟣🔵🔵🔵\n🔵🔵🔵🔵\n🟣🟣🟣🟣\n"
+    "Play the puzzle: https://www.nytimes.com/athletic/connections-sports-edition/?share=true"
+)
+
+
+def test_real_connections_sports():
+    from types import SimpleNamespace
+
+    game, r = detect(SPORTS)
+    assert game.slug == "connections-sports"
+    assert (r.puzzle, r.solved, r.score) == (806, True, 1)
+    assert r.details["order"] == ["green", "yellow", "blue", "purple"]
+    assert r.details["average_mistakes"] == 1.8
+    assert game.summary(SimpleNamespace(**vars(r))) == "4/4 · 1✗"
+
+
+def test_normal_connections_is_not_sports():
+    game, _ = detect("Connections\nPuzzle #512\n🟨🟨🟨🟨\n🟩🟩🟩🟩\n🟦🟦🟦🟦\n🟪🟪🟪🟪")
+    assert game.slug == "connections"

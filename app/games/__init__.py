@@ -5,6 +5,7 @@ games appear on the website.
 """
 
 from .connections import Connections
+from .connections_sports import ConnectionsSports
 from .krillion import Krillion
 from .loldle import Loldle
 from .strands import Strands
@@ -19,6 +20,7 @@ GAMES = {
         Wordle(),
         WordleDe(),
         Connections(),
+        ConnectionsSports(),
         Strands(),
         Travle(),
         Krillion(),

@@ -29,13 +29,17 @@ class Connections(Game):
     slug = "connections"
     name = "Connections"
     url = "https://www.nytimes.com/games/connections"
+    # Replaced by the Sports Edition in connections_sports.py
+    header = HEADER
+    row = ROW
+    color_names = COLOR_NAMES
 
     def parse(self, text):
         text = normalize(text)
-        match = HEADER.search(text)
+        match = self.header.search(text)
         if not match:
             return None
-        rows = [line for line in text.split("\n") if ROW.fullmatch(line)]
+        rows = [line for line in text.split("\n") if self.row.fullmatch(line)]
         correct = [row for row in rows if len(set(row)) == 1]
         mistakes = len(rows) - len(correct)
         return ParsedResult(
@@ -45,7 +49,7 @@ class Connections(Game):
             details={
                 "grid": rows,
                 # The order in which the groups were found, e.g. purple first.
-                "order": [COLOR_NAMES[row[0]] for row in correct],
+                "order": [self.color_names[row[0]] for row in correct],
             },
         )
 

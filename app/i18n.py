@@ -83,6 +83,7 @@ TEXTS = {
     "distribution": {"de": "Verteilung", "en": "Distribution"},
     "score_wordle": {"de": "Versuche", "en": "guesses"},
     "score_connections": {"de": "Fehler", "en": "mistakes"},
+    "score_connections-sports": {"de": "Fehler", "en": "mistakes"},
     "score_strands": {"de": "Hinweise", "en": "hints"},
     "travle_away": {"de": "✗ (noch {n})", "en": "✗ ({n} away)"},
     "score_travle": {"de": "Extra-Versuche", "en": "extra guesses"},
@@ -107,6 +108,10 @@ TEXTS = {
     "help_connections": {
         "de": "Gefundene Gruppen von 4. Bei gelösten Rätseln dazu die Fehler: 4/4 · 1✗ = gelöst mit einem Fehler.",
         "en": "Groups found out of 4. Solved puzzles also show the mistakes: 4/4 · 1✗ = solved with one mistake.",
+    },
+    "help_connections-sports": {
+        "de": "Wie Connections: gefundene Gruppen von 4, bei gelösten Rätseln dazu die Fehler (4/4 · 1✗).",
+        "en": "Like Connections: groups found out of 4, plus the mistakes for solved puzzles (4/4 · 1✗).",
     },
     "help_strands": {
         "de": "Benutzte Hinweise (💡). Weniger ist besser.",
